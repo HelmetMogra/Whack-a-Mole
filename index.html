@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>モグラたたき</title>
+<meta name="description" content="30秒で遊ぶモグラたたきゲーム。畑の9つの穴から出てくるモグラをタップ、クリック、またはキーボードの1〜9でたたいて得点を競う。連続ヒットでボーナス、王冠つきは高得点。明るい畑と青空のイラスト。whack-a-mole、もぐらたたき、ミニゲーム。">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>
+:root{color-scheme:light;--ink:#3b1d0f;--soil:#a65a2e;--soil2:#7c3d1d;--pit:#2e140b;--sun:#ffd23c;--red:#e5382a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--soil);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Dela Gothic One","Hiragino Kaku Gothic StdN",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.app{position:relative;min-height:100%;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;
+ padding:12px max(5vw,16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px))}
+.scene{position:absolute;inset:0 0 auto;width:100%;height:270px;z-index:-1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:760px;margin:0 auto}
+h1{font-size:clamp(28px,7vw,46px)}
+#mute{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#fff;color:var(--ink);font:800 14px/1 inherit;font-family:inherit;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:760px;margin:10px auto 0;padding:10px 14px;background:#fff;border-radius:16px}
+.stats div{display:flex;flex-direction:column;font-size:13px;font-weight:800}
+.num{font-size:clamp(24px,7vw,34px);font-variant-numeric:tabular-nums}
+.bar{width:100%;max-width:760px;height:10px;margin:8px auto 0;border-radius:5px;background:#fff8;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);transform-origin:left}
+.field{position:relative;flex:1;display:grid;place-items:center;padding-top:34px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,4vh,36px) 12px;width:min(100%,760px,calc((100vh - 320px)*1.12));min-width:min(100%,300px)}
+.hole{position:relative;aspect-ratio:1/.86;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hole:focus-visible{outline:4px solid #fff;outline-offset:-2px;border-radius:20px}
+.pit{position:absolute;left:4%;right:4%;bottom:4%;height:42%;border-radius:50%;background:var(--pit);box-shadow:0 0 0 7px var(--soil2),0 -3px 0 8px #c97a47}
+.win{position:absolute;left:8%;right:8%;top:-12%;bottom:7%;overflow:hidden;border-radius:0 0 50% 50%/0 0 32% 32%}
+.mole{position:absolute;inset:0;transform:translateY(105%);transition:transform .13s ease-out;pointer-events:none}
+.up .mole{transform:none}
+.hit .mole{transform:translateY(22%) scale(1.12,.72);transform-origin:bottom}
+.mole img,.mole>svg{position:absolute;left:0;bottom:-4%;width:100%;height:88%;object-fit:contain;object-position:bottom}
+.mole .crown{height:26%;bottom:auto;top:0;display:none}
+.gold .crown{display:block}
+.dizzy{display:none}.hit .dizzy{display:block}.hit .eyes{display:none}
+.pop{position:absolute;left:0;right:0;top:0;text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(20px,5vw,32px);color:#fff;-webkit-text-stroke:6px var(--red);paint-order:stroke fill;pointer-events:none;animation:pop .6s ease-out forwards;z-index:2}
+@keyframes pop{0%{transform:scale(.5)}25%{transform:translateY(-12px) scale(1.15)}100%{transform:translateY(-40px);opacity:0}}
+#combo{min-height:28px;text-align:center;font-weight:800;color:#fff;font-size:18px;margin:8px 0 0}
+#panel{position:absolute;inset:0;display:grid;place-items:center;z-index:3}
+.card{background:#fff;border-radius:24px;padding:24px;width:min(100%,360px);text-align:center;box-shadow:0 10px 0 #7c3d1d}
+.card h2{font-size:32px}.card p{margin:12px 0 18px}
+#start{width:100%;min-height:58px;border:0;border-radius:29px;background:var(--red);color:#fff;font:400 22px "Dela Gothic One",sans-serif;cursor:pointer;box-shadow:0 5px 0 #a11d13}
+#start:active{transform:translateY(4px);box-shadow:0 1px 0 #a11d13}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+@media(min-width:800px){.cloud{display:none}}
+@media(prefers-reduced-motion:reduce){.mole{transition:none}.pop{animation-timing-function:steps(1)}}
+</style>
+</head>
+<body>
+<div class="app">
+<svg class="scene" viewBox="0 0 800 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38b4ea"/><stop offset="1" stop-color="#b5ecf5"/></linearGradient></defs>
+<rect width="800" height="270" fill="url(#sky)"/><circle cx="440" cy="42" r="30" fill="#ffd23c"/>
+<path class="cloud" d="M60 92q8-34 44-28 18-32 50-10 34-6 34 38z" fill="#fff"/>
+<path d="M0 190Q120 110 270 176T540 158T800 176V270H0z" fill="#8fd08a"/>
+<path d="M0 216Q180 160 390 212T800 200V270H0z" fill="#4fae56"/>
+<path d="M0 244Q220 222 420 240T800 234V270H0z" fill="#a65a2e"/>
+</svg>
+<header><h1>モグラたたき</h1><button id="mute" type="button" aria-pressed="false">音 オン</button></header>
+<div class="stats"><div>スコア<span class="num" id="score">0</span></div><div>のこり<span class="num" id="time">30</span></div><div>ベスト<span class="num" id="best">0</span></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="field"><div class="grid" id="grid"></div>
+<div id="panel"><div class="card" aria-live="polite"><h2 id="ttl">30秒勝負！</h2><p id="msg">出てきたモグラをたたこう。連続で当てるとボーナス、王冠つきは50点。PCは1〜9キーでも遊べます。</p><button id="start" type="button">スタート</button></div></div></div>
+<p id="combo"></p>
+</div>
+<script>
+{
+// ここに画像のパスを入れるとモグラが差し替わる（例: 'mole.png'）。HIT は叩かれた時の画像（省略可）
+const MOLE_IMG='', MOLE_HIT_IMG='';
+const GAME_MS=30000;
+const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"><path d="M12 100V56C12 26 28 8 50 8s38 18 38 48v44z" fill="#7a5140"/><path d="M66 12c14 8 22 24 22 44v44H72c6-30 4-62-6-88z" fill="#5d3a2d"/><ellipse cx="50" cy="60" rx="25" ry="18" fill="#f3cfae"/><ellipse cx="50" cy="51" rx="10" ry="7.5" fill="#ef6f7f"/><ellipse cx="47" cy="48.5" rx="3" ry="2" fill="#ffc1c8"/><g class="eyes" fill="#1d0d08"><circle cx="32" cy="37" r="4.5"/><circle cx="68" cy="37" r="4.5"/></g><g class="dizzy" stroke="#1d0d08" stroke-width="4" stroke-linecap="round"><path d="M27 32l10 10m0-10L27 42M63 32l10 10m0-10L63 42"/></g><path d="M44 66h12v8H44z" fill="#fff"/><path d="M50 66v8" stroke="#d9b592" stroke-width="1.5"/><path d="M8 100q0-16 13-16t13 16zM66 100q0-16 13-16t13 16z" fill="#f3a48c"/></svg>`;
+const crown=`<svg class="crown" viewBox="0 0 100 40"><path d="M26 38L20 8l17 13L50 2l13 19L80 8l-6 30z" fill="#ffd23c" stroke="#b97a00" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const $=id=>document.getElementById(id),grid=$('grid');
+grid.innerHTML=Array.from({length:9},(_,i)=>`<button class="hole" type="button" aria-label="穴${i+1}"><span class="pit"></span><span class="win"><span class="mole">${MOLE_IMG?`<img alt="" draggable="false" src="${MOLE_IMG}">`:svg}${crown}</span></span></button>`).join('');
+if(MOLE_HIT_IMG)new Image().src=MOLE_HIT_IMG;
+const holes=[...grid.children].map(el=>({el,state:'down',t:0}));
+let on=false,score=0,combo=0,maxCombo=0,hits=0,end=0,next=0,last=-1,best=0,muted=false,ac;
+try{best=+localStorage.getItem('mogura-best')||0}catch{}
+$('best').textContent=best;
+const beep=(f,to,d,type='square')=>{if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)};
+const face=(h,src)=>{const i=h.el.querySelector('img');if(i&&src)i.src=src};
+const down=h=>{h.state='down';h.el.classList.remove('up','hit')};
+const show=(h,gold)=>{h.state='up';h.gold=gold;face(h,MOLE_IMG);h.el.classList.toggle('gold',gold);h.el.classList.add('up')};
+const label=()=>{$('combo').textContent=on&&combo>1?combo+'コンボ！':''};
+function hit(i){
+ if(!on)return;const h=holes[i];
+ if(h.state!=='up'){if(h.state==='down'){combo=0;label();beep(160,90,.1,'sine')}return}
+ h.state='hit';h.t=performance.now()+280;h.el.classList.add('hit');face(h,MOLE_HIT_IMG);
+ combo++;hits++;maxCombo=Math.max(maxCombo,combo);
+ const p=(h.gold?50:10)+Math.min(combo-1,10);score+=p;$('score').textContent=score;label();
+ beep(h.gold?700:420,h.gold?1400:140,.14);
+ const s=document.createElement('span');s.className='pop';s.textContent='+'+p;h.el.append(s);setTimeout(()=>s.remove(),600);
+}
+function tick(now){
+ if(!on)return;
+ const left=Math.max(0,end-now),pr=1-left/GAME_MS;
+ $('time').textContent=Math.ceil(left/1000);$('bar').style.transform=`scaleX(${left/GAME_MS})`;
+ for(const h of holes)if(h.state!=='down'&&now>h.t){if(h.state==='up'){combo=0;label()}down(h)}
+ if(now>next){
+  const free=holes.filter((h,i)=>h.state==='down'&&i!==last);
+  if(free.length){const h=free[Math.random()*free.length|0],gold=Math.random()<.1;last=holes.indexOf(h);show(h,gold);h.t=now+(1150-500*pr)*(gold?.75:1)}
+  next=now+(780-420*pr)*(.7+Math.random()*.6);
+ }
+ left?requestAnimationFrame(tick):finish();
+}
+function finish(){
+ on=false;holes.forEach(down);label();beep(520,130,.5,'triangle');
+ const rec=score>best;if(rec){best=score;$('best').textContent=best;try{localStorage.setItem('mogura-best',best)}catch{}}
+ $('ttl').textContent=score+'点';
+ $('msg').textContent=(rec?'自己ベスト更新！ ':'')+`${hits}匹たたいて、最大${maxCombo}コンボでした。`;
+ $('start').textContent='もう一回';
+ // 連打の勢いで再スタートしないよう少し待つ
+ $('start').disabled=true;$('panel').hidden=false;setTimeout(()=>{$('start').disabled=false},700);
+}
+$('start').onclick=()=>{
+ try{ac=ac||new AudioContext();ac.resume()}catch{}
+ score=combo=maxCombo=hits=0;$('score').textContent=0;holes.forEach(down);$('panel').hidden=true;
+ on=true;const n=performance.now();end=n+GAME_MS;next=n+400;requestAnimationFrame(tick);
+};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音 オフ':'音 オン';$('mute').setAttribute('aria-pressed',muted)};
+holes.forEach((h,i)=>{h.el.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)});h.el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();hit(i)}})});
+addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key)&&!e.repeat)hit(e.key-1)});
+[0,2,7].forEach(i=>show(holes[i],i===2));
+}
+</script>
+
+</body>
+</html>
